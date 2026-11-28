@@ -3,7 +3,7 @@
   "crons": [
     {
       "path": "/api/cron/exam-scheduler",
-      "schedule": "*/5 * * * *"
+      "schedule": "0 20 * * *"
     }
   ]
 }
