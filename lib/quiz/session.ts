@@ -41,16 +41,6 @@ export function expectedAnswer(
     : { correct: vocabulary.english, accepted: vocabulary.acceptedAnswers };
 }
 
-/** Shuffle in place (Fisher–Yates). Does not use Math.random alternatives — fine for a quiz, not crypto. */
-export function shuffle<T>(items: T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
 export async function readAttemptAuth(): Promise<{ id: string; token: string } | null> {
   const jar = await cookies();
   const raw = jar.get(ATTEMPT_COOKIE)?.value;

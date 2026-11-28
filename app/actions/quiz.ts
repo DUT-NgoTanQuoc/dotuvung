@@ -3,6 +3,7 @@
 import { randomBytes } from "crypto";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { shuffle } from "@/lib/shuffle";
 import { computeStatus } from "@/lib/exam-scheduling/status";
 import {
   GRACE_MS,
@@ -12,7 +13,6 @@ import {
   readAttemptAuth,
   resolveCurrentQuestion,
   setAttemptCookie,
-  shuffle,
   type CurrentQuestion,
 } from "@/lib/quiz/session";
 

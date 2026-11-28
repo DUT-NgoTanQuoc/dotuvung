@@ -84,6 +84,7 @@ export default async function ResultPage({
   const seconds = attempt.duration ? attempt.duration % 60 : 0;
   const wrongCount = attempt.total - attempt.score;
   const percent = attempt.total > 0 ? Math.round((attempt.score / attempt.total) * 100) : 0;
+  const canRetry = attempt.finishedAt !== null && !attempt.isPass;
   const retryHref = `/?retrySlug=${encodeURIComponent(attempt.set.slug)}&retryName=${encodeURIComponent(attempt.studentName)}`;
 
   const tierMessage =
@@ -230,7 +231,7 @@ export default async function ResultPage({
           </Card>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className={cn("grid gap-3", canRetry ? "grid-cols-2" : "grid-cols-1")}>
           <Button
             asChild
             variant="outline"
@@ -241,15 +242,17 @@ export default async function ResultPage({
               Trang chủ
             </Link>
           </Button>
-          <Button
-            asChild
-            className="h-12 gap-2 rounded-2xl bg-[#B0C5F6] text-[#334155] transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:bg-[#B0C5F6] hover:shadow-lg active:scale-[0.98]"
-          >
-            <Link href={retryHref}>
-              <RotateCcw className="h-4 w-4" />
-              Làm lại
-            </Link>
-          </Button>
+          {canRetry && (
+            <Button
+              asChild
+              className="h-12 gap-2 rounded-2xl bg-[#B0C5F6] text-[#334155] transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:bg-[#B0C5F6] hover:shadow-lg active:scale-[0.98]"
+            >
+              <Link href={retryHref}>
+                <RotateCcw className="h-4 w-4" />
+                Làm lại ngay
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
     </div>

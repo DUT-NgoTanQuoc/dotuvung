@@ -1,0 +1,48 @@
+import { shuffle } from "@/lib/shuffle";
+
+const PAIRS_PER_ROUND = 8;
+
+export type StudyWord = {
+  id: string;
+  english: string;
+  vietnamese: string;
+};
+
+export type StudyTile = {
+  id: string;
+  wordId: string;
+  language: "en" | "vi";
+  text: string;
+};
+
+function labelKey(label: string) {
+  return label.trim().replace(/\s+/g, " ").normalize("NFC").toLowerCase();
+}
+
+export function createStudyRounds(words: readonly StudyWord[]): StudyTile[][] {
+  const rounds: StudyTile[][] = [];
+  const englishLabels = new Set<string>();
+  const vietnameseLabels = new Set<string>();
+  let tiles: StudyTile[] = [];
+
+  for (const word of shuffle(words)) {
+    const english = labelKey(word.english);
+    const vietnamese = labelKey(word.vietnamese);
+    // Identical labels would make it impossible to tell which tile belongs to which pair.
+    if (tiles.length === PAIRS_PER_ROUND * 2 || englishLabels.has(english) || vietnameseLabels.has(vietnamese)) {
+      rounds.push(shuffle(tiles));
+      tiles = [];
+      englishLabels.clear();
+      vietnameseLabels.clear();
+    }
+    englishLabels.add(english);
+    vietnameseLabels.add(vietnamese);
+    tiles.push(
+      { id: `${word.id}-en`, wordId: word.id, language: "en", text: word.english },
+      { id: `${word.id}-vi`, wordId: word.id, language: "vi", text: word.vietnamese },
+    );
+  }
+
+  if (tiles.length > 0) rounds.push(shuffle(tiles));
+  return rounds;
+}

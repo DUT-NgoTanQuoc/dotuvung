@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, BookOpen, Loader2 } from "lucide-react";
 import { startAttempt, type StartAttemptState } from "@/app/actions/quiz";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,7 @@ export function StartCard({
   const [state, formAction, pending] = useActionState(startAttempt, initialState);
   const validDefaultSlug = defaultSlug && sets.some((s) => s.slug === defaultSlug) ? defaultSlug : undefined;
   const [selectedSlug, setSelectedSlug] = useState(validDefaultSlug ?? sets[0]?.slug ?? "");
+  const [studentName, setStudentName] = useState(defaultName ?? "");
 
   return (
     <motion.div
@@ -50,7 +52,8 @@ export function StartCard({
               minLength={2}
               maxLength={60}
               autoComplete="name"
-              defaultValue={defaultName ?? ""}
+              value={studentName}
+              onChange={(event) => setStudentName(event.target.value)}
               autoFocus
               className="h-14 rounded-2xl border-transparent bg-white/80 px-4 text-base text-[#334155] placeholder:text-[#94A3B8] transition-all duration-200 ease-in-out focus-visible:border-[#B0C5F6] focus-visible:shadow-[0_0_20px_rgba(176,197,246,0.4)] focus-visible:ring-0"
             />
@@ -76,20 +79,34 @@ export function StartCard({
               </Alert>
             )}
 
-            <Button
-              type="submit"
-              className="h-14 w-full rounded-2xl bg-[#B0C5F6] text-base font-semibold text-[#334155] shadow-md transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:bg-[#B0C5F6] hover:shadow-lg active:scale-[0.98]"
-              disabled={pending || !selectedSlug}
-            >
-              {pending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang bắt đầu...
-                </>
+            <div className="grid grid-cols-2 gap-3">
+              {selectedSlug && !pending ? (
+                <Button asChild variant="outline" className="h-14 rounded-2xl text-base font-semibold">
+                  <Link
+                    href={{
+                      pathname: `/study/${encodeURIComponent(selectedSlug)}`,
+                      query: studentName.trim() ? { name: studentName.trim() } : {},
+                    }}
+                    prefetch={false}
+                  >
+                    <BookOpen aria-hidden />
+                    Học bài
+                  </Link>
+                </Button>
               ) : (
-                "BẮT ĐẦU"
+                <Button type="button" variant="outline" className="h-14 rounded-2xl text-base font-semibold" disabled>
+                  <BookOpen aria-hidden />
+                  Học bài
+                </Button>
               )}
-            </Button>
+              <Button
+                type="submit"
+                className="h-14 rounded-2xl text-base font-semibold shadow-md"
+                disabled={pending || !selectedSlug}
+              >
+                {pending ? <Loader2 aria-label="Đang bắt đầu" className="animate-spin" /> : "Dò bài"}
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
