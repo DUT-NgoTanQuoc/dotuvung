@@ -13,13 +13,14 @@ export function StudentAudioToggle() {
     <Button
       type="button"
       variant="outline"
+      size="icon"
       aria-label="Âm thanh"
       aria-pressed={enabled}
-      className="min-h-10 rounded-xl px-3"
+      title={enabled ? "Tắt âm thanh" : "Bật âm thanh"}
+      className="size-11 rounded-xl"
       onClick={() => setStudentAudioEnabled(!enabled)}
     >
       <Icon aria-hidden />
-      Âm thanh {enabled ? "bật" : "tắt"}
     </Button>
   );
 }

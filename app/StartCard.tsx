@@ -86,7 +86,7 @@ export function StartCard({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="start-student-name" className="text-[#334155]">Tên để dò bài</Label>
+              <Label htmlFor="start-student-name" className="text-[#334155]">Tên học sinh</Label>
               <Input
                 id="start-student-name"
                 name="studentName"
@@ -122,7 +122,7 @@ export function StartCard({
               )}
               <Button
                 type="submit"
-                className="h-14 flex-1 rounded-2xl text-base font-semibold shadow-md"
+                className="h-14 flex-1 rounded-2xl bg-[#B0C5F6] text-base font-semibold text-[#334155] shadow-md hover:bg-[#A7BCEF]"
                 disabled={pending || !selectedSlug}
               >
                 {pending ? <Loader2 aria-label="Đang bắt đầu" className="animate-spin" /> : "Dò bài"}

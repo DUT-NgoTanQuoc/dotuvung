@@ -111,16 +111,13 @@ function Flashcards({ words, progress, ready, onProgressChange }: {
           type="button"
           disabled={!ready}
           onClick={() => onProgressChange({ index, showEnglish: !showEnglish })}
-          className="flex min-h-56 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 px-5 pb-5 pt-14 text-center shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-64"
+          className="flex min-h-56 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 px-5 py-14 text-center shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-64"
         >
-          <span className="text-sm font-medium text-muted-foreground">{showEnglish ? "Tiếng Anh" : "Tiếng Việt"}</span>
           <span lang={showEnglish ? "en" : "vi"} className="max-w-full whitespace-pre-line font-display text-2xl font-semibold [overflow-wrap:anywhere] sm:text-4xl">
             {showEnglish ? word.english : word.vietnamese}
           </span>
-          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <RotateCw size={14} aria-hidden />
-            {showEnglish ? "Lật xem nghĩa" : "Lật lại tiếng Anh"}
-          </span>
+          <RotateCw size={20} className="text-muted-foreground" aria-hidden />
+          <span className="sr-only">{showEnglish ? "Lật xem nghĩa" : "Lật lại tiếng Anh"}</span>
         </button>
         {showEnglish && (
           <Button
