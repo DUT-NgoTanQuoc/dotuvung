@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { StudentAudioToggle } from "@/components/StudentAudioToggle";
 import { prisma } from "@/lib/prisma";
 import { createStudyRounds } from "@/lib/study/matching";
-import { StudyGame } from "./StudyGame";
+import { StudyActivities } from "./StudyActivities";
 
 export default async function StudyPage({
   params,
@@ -20,7 +20,10 @@ export default async function StudyPage({
     where: { slug, isActive: true, allowStudy: true },
     select: {
       title: true,
-      vocabularies: { select: { id: true, english: true, vietnamese: true } },
+      vocabularies: {
+        orderBy: [{ english: "asc" }, { id: "asc" }],
+        select: { id: true, english: true, vietnamese: true },
+      },
     },
   });
   if (!set) notFound();
@@ -52,7 +55,7 @@ export default async function StudyPage({
         </div>
         <h1 className="break-words font-display text-2xl font-bold sm:text-3xl">Học bài · {set.title}</h1>
         {set.vocabularies.length > 0 ? (
-          <StudyGame
+          <StudyActivities
             key={slug}
             words={set.vocabularies}
             initialRounds={createStudyRounds(set.vocabularies)}
