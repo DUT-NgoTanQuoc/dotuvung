@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { SearchInput } from "@/components/search-input";
 import { LinkIconButton } from "@/components/icon-action-button";
 import { EditSetDialog } from "@/app/admin/(dashboard)/vocabulary-sets/EditSetDialog";
-import { SetActiveToggle, DeleteSetButton } from "@/app/admin/(dashboard)/vocabulary-sets/SetRowActions";
+import { SetActiveToggle, SetStudyToggle, DeleteSetButton } from "@/app/admin/(dashboard)/vocabulary-sets/SetRowActions";
 
 type SetRow = {
   id: string;
@@ -26,6 +26,7 @@ type SetRow = {
   secondsPerQuestion: number;
   quizDirection: string;
   allowAnswerReview: boolean;
+  allowStudy: boolean;
   showWrongAnswer: boolean;
   wrongAnswerDisplayMs: number;
   isActive: boolean;
@@ -63,6 +64,7 @@ export function VocabularySetsTable({ sets }: { sets: SetRow[] }) {
           <TableHeader>
             <TableRow>
               <TableHead>Tiêu đề</TableHead>
+              <TableHead>Học bài</TableHead>
               <TableHead>Slug</TableHead>
               <TableHead>Số từ / Tổng câu</TableHead>
               <TableHead>Điểm đạt</TableHead>
@@ -76,7 +78,7 @@ export function VocabularySetsTable({ sets }: { sets: SetRow[] }) {
           <TableBody>
             {filtered.length === 0 && (
               <TableRow>
-                <TableCell colSpan={9} className="py-10 text-center text-zinc-400">
+                <TableCell colSpan={10} className="py-10 text-center text-zinc-400">
                   {sets.length === 0 ? (
                     <div className="flex flex-col items-center gap-2">
                       <BookOpenText className="h-8 w-8 text-zinc-300" />
@@ -101,6 +103,9 @@ export function VocabularySetsTable({ sets }: { sets: SetRow[] }) {
                   >
                     {set.title}
                   </Link>
+                </TableCell>
+                <TableCell>
+                  <SetStudyToggle id={set.id} title={set.title} allowStudy={set.allowStudy} />
                 </TableCell>
                 <TableCell className="text-zinc-500">{set.slug}</TableCell>
                 <TableCell>

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 function slugify(input: string): string {
@@ -24,12 +25,15 @@ function parseQuizDirection(formData: FormData): string {
 }
 
 export async function createSet(_prev: SetFormState, formData: FormData): Promise<SetFormState> {
+  if (!(await auth())?.user?.id) return { error: "Bạn cần đăng nhập để tạo bộ từ." };
+
   const title = String(formData.get("title") ?? "").trim();
   const totalQuestions = Number(formData.get("totalQuestions"));
   const passScore = Number(formData.get("passScore"));
   const secondsPerQuestion = Number(formData.get("secondsPerQuestion") ?? 20);
   const quizDirection = parseQuizDirection(formData);
   const allowAnswerReview = formData.get("allowAnswerReview") === "on";
+  const allowStudy = formData.get("allowStudy") !== "off";
   const showWrongAnswer = formData.get("showWrongAnswer") === "on";
   const wrongAnswerDisplayMs = Number(formData.get("wrongAnswerDisplayMs") ?? 2400);
 
@@ -64,6 +68,7 @@ export async function createSet(_prev: SetFormState, formData: FormData): Promis
       secondsPerQuestion,
       quizDirection,
       allowAnswerReview,
+      allowStudy,
       showWrongAnswer,
       wrongAnswerDisplayMs,
     },
@@ -106,6 +111,19 @@ export async function toggleSetActive(id: string, isActive: boolean): Promise<vo
   await prisma.vocabularySet.update({ where: { id }, data: { isActive } });
   revalidatePath("/admin/vocabulary-sets");
   revalidatePath("/");
+}
+
+export async function toggleSetStudy(id: string, allowStudy: boolean): Promise<void> {
+  if (!(await auth())?.user?.id) throw new Error("Bạn cần đăng nhập để đổi quyền Học bài.");
+
+  const { slug } = await prisma.vocabularySet.update({
+    where: { id },
+    data: { allowStudy },
+    select: { slug: true },
+  });
+  revalidatePath("/admin/vocabulary-sets");
+  revalidatePath("/");
+  revalidatePath(`/study/${slug}`);
 }
 
 export async function deleteSet(id: string): Promise<void> {

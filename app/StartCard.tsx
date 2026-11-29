@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { AlertCircle, BookOpen, Loader2 } from "lucide-react";
 import { startAttempt, type StartAttemptState } from "@/app/actions/quiz";
 import { Button } from "@/components/ui/button";
+import { StudentAudioToggle } from "@/components/StudentAudioToggle";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-type SetOption = { slug: string; title: string; totalQuestions: number };
+type SetOption = { slug: string; title: string; totalQuestions: number; allowStudy: boolean };
 
 const initialState: StartAttemptState = {};
 
@@ -34,6 +35,7 @@ export function StartCard({
   const validDefaultSlug = defaultSlug && sets.some((s) => s.slug === defaultSlug) ? defaultSlug : undefined;
   const [selectedSlug, setSelectedSlug] = useState(validDefaultSlug ?? sets[0]?.slug ?? "");
   const [studentName, setStudentName] = useState(defaultName ?? "");
+  const canStudy = sets.some((set) => set.slug === selectedSlug && set.allowStudy);
 
   return (
     <motion.div
@@ -42,8 +44,11 @@ export function StartCard({
       transition={{ duration: 0.5, delay: 0.15, ease: "easeInOut" }}
       className="w-full max-w-[500px]"
     >
-      <Card className="rounded-[24px] border border-white/70 bg-white/80 p-10 shadow-[0_20px_50px_-15px_rgba(176,197,246,0.5)] backdrop-blur-xl">
+      <Card className="rounded-[24px] border border-white/70 bg-white/80 p-5 shadow-[0_20px_50px_-15px_rgba(176,197,246,0.5)] backdrop-blur-xl sm:p-10">
         <CardContent className="p-0">
+          <div className="mb-3 flex justify-end">
+            <StudentAudioToggle />
+          </div>
           <form action={formAction} className="space-y-4">
             <Input
               name="studentName"
@@ -79,9 +84,9 @@ export function StartCard({
               </Alert>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
-              {selectedSlug && !pending ? (
-                <Button asChild variant="outline" className="h-14 rounded-2xl text-base font-semibold">
+            <div className="flex gap-3">
+              {canStudy && !pending && (
+                <Button asChild variant="outline" className="h-14 flex-1 rounded-2xl text-base font-semibold">
                   <Link
                     href={{
                       pathname: `/study/${encodeURIComponent(selectedSlug)}`,
@@ -93,15 +98,10 @@ export function StartCard({
                     Học bài
                   </Link>
                 </Button>
-              ) : (
-                <Button type="button" variant="outline" className="h-14 rounded-2xl text-base font-semibold" disabled>
-                  <BookOpen aria-hidden />
-                  Học bài
-                </Button>
               )}
               <Button
                 type="submit"
-                className="h-14 rounded-2xl text-base font-semibold shadow-md"
+                className="h-14 flex-1 rounded-2xl text-base font-semibold shadow-md"
                 disabled={pending || !selectedSlug}
               >
                 {pending ? <Loader2 aria-label="Đang bắt đầu" className="animate-spin" /> : "Dò bài"}

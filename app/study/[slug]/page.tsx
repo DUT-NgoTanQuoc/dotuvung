@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { BackgroundEffects } from "@/app/BackgroundEffects";
 import { Button } from "@/components/ui/button";
+import { StudentAudioToggle } from "@/components/StudentAudioToggle";
 import { prisma } from "@/lib/prisma";
 import { createStudyRounds } from "@/lib/study/matching";
 import { StudyGame } from "./StudyGame";
@@ -16,7 +17,7 @@ export default async function StudyPage({
 }) {
   const [{ slug }, { name }] = await Promise.all([params, searchParams]);
   const set = await prisma.vocabularySet.findUnique({
-    where: { slug, isActive: true },
+    where: { slug, isActive: true, allowStudy: true },
     select: {
       title: true,
       vocabularies: { select: { id: true, english: true, vietnamese: true } },
@@ -40,11 +41,14 @@ export default async function StudyPage({
               Trang chủ
             </Link>
           </Button>
-          {set.vocabularies.length > 0 && (
-            <Button asChild className="min-h-10 rounded-xl px-4 font-semibold">
-              <Link href={quizHref}>Dò bài</Link>
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <StudentAudioToggle />
+            {set.vocabularies.length > 0 && (
+              <Button asChild className="min-h-10 rounded-xl px-4 font-semibold">
+                <Link href={quizHref}>Dò bài</Link>
+              </Button>
+            )}
+          </div>
         </div>
         <h1 className="break-words font-display text-2xl font-bold sm:text-3xl">Học bài · {set.title}</h1>
         {set.vocabularies.length > 0 ? (

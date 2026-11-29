@@ -4,17 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { playAnswerSound, speakEnglish } from "@/lib/student-audio";
 import { createStudyRounds, type StudyTile, type StudyWord } from "@/lib/study/matching";
 import { cn } from "@/lib/utils";
-
-function speakEnglish(text: string) {
-  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
-  utterance.rate = 0.85;
-  window.speechSynthesis.speak(utterance);
-}
 
 export function StudyGame({
   words,
@@ -30,14 +22,18 @@ export function StudyGame({
   const [selected, setSelected] = useState<StudyTile | null>(null);
   const [feedback, setFeedback] = useState<{ secondId: string; correct: boolean } | null>(null);
   const [matchedWordIds, setMatchedWordIds] = useState<string[]>([]);
+  const [missedWordIds, setMissedWordIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [isReview, setIsReview] = useState(false);
   const timer = useRef<number | null>(null);
   const tiles = rounds[roundIndex];
   const roundComplete = tiles.every((tile) => matchedWordIds.includes(tile.wordId));
-  const studyComplete = matchedWordIds.length === words.length;
+  const passSize = rounds.reduce((count, round) => count + round.length / 2, 0);
+  const passComplete = matchedWordIds.length === passSize;
+  const needsReview = missedWordIds.size > 0;
 
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
   }, []);
 
   function selectTile(tile: StudyTile) {
@@ -49,55 +45,77 @@ export function StudyGame({
 
     const correct = selected.wordId === tile.wordId && selected.language !== tile.language;
     setFeedback({ secondId: tile.id, correct });
+    if (!correct) {
+      setMissedWordIds((ids) => new Set([...ids, selected.wordId, tile.wordId]));
+    }
     timer.current = window.setTimeout(() => {
       if (correct) setMatchedWordIds((ids) => [...ids, tile.wordId]);
       setSelected(null);
       setFeedback(null);
       timer.current = null;
     }, correct ? 550 : 750);
+    playAnswerSound(correct);
     if (correct) speakEnglish(selected.language === "en" ? selected.text : tile.text);
   }
 
-  function restart() {
-    setRounds(createStudyRounds(words));
+  function startPass(passWords: StudyWord[], review: boolean) {
+    setRounds(createStudyRounds(passWords));
     setRoundIndex(0);
     setMatchedWordIds([]);
+    setMissedWordIds(new Set());
+    setIsReview(review);
   }
 
   return (
     <>
       <p className="mt-2 text-sm text-muted-foreground">Chọn một từ tiếng Anh và nghĩa tiếng Việt tương ứng.</p>
       <div className="mb-3 mt-5 flex items-center justify-between gap-2 text-sm font-medium">
-        <span>Nhóm {roundIndex + 1}/{rounds.length}</span>
-        <span role="status" aria-live="polite">{matchedWordIds.length}/{words.length} cặp đã ghép</span>
+        <span>{isReview ? "Ôn lại" : "Nhóm"} {roundIndex + 1}/{rounds.length}</span>
+        <span role="status" aria-live="polite">{matchedWordIds.length}/{passSize} cặp đã ghép</span>
       </div>
       <progress
         aria-label="Tiến độ học bài"
         className="mb-4 h-2 w-full overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
         value={matchedWordIds.length}
-        max={words.length}
+        max={passSize}
       />
       {roundComplete ? (
         <div className="rounded-2xl border border-border bg-muted/40 px-4 py-10 text-center sm:py-16">
-          <h2 className="font-display text-xl font-semibold">{studyComplete ? "Đã ghép hết bộ từ!" : "Đã ghép hết nhóm này!"}</h2>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {studyComplete ? (
-              <>
-                <Button type="button" variant="outline" className="h-10" onClick={restart}>
-                  <RotateCcw aria-hidden />
-                  Học lại
-                </Button>
-                <Button asChild className="h-10">
+          {passComplete ? (
+            <>
+              <h2 className="font-display text-xl font-semibold">
+                {needsReview ? "Cùng ôn lại từ hay nhầm!" : "Đã ghép hết bộ từ!"}
+              </h2>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {needsReview ? (
+                  <Button
+                    type="button"
+                    className="h-10"
+                    onClick={() => startPass(words.filter((word) => missedWordIds.has(word.id)), true)}
+                  >
+                    Ôn lại {missedWordIds.size} từ
+                    <ArrowRight aria-hidden />
+                  </Button>
+                ) : (
+                  <Button type="button" variant="outline" className="h-10" onClick={() => startPass(words, false)}>
+                    <RotateCcw aria-hidden />
+                    Học lại
+                  </Button>
+                )}
+                <Button asChild variant={needsReview ? "outline" : "default"} className="h-10">
                   <Link href={quizHref}>Dò bài</Link>
                 </Button>
-              </>
-            ) : (
-              <Button type="button" className="h-10" onClick={() => setRoundIndex(roundIndex + 1)}>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="font-display text-xl font-semibold">Đã ghép hết nhóm này!</h2>
+              <Button type="button" className="mt-4 h-10" onClick={() => setRoundIndex(roundIndex + 1)}>
                 Nhóm tiếp theo
                 <ArrowRight aria-hidden />
               </Button>
-            )}
-          </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">

@@ -39,6 +39,7 @@ export function CreateSetDialog() {
   const [seconds, setSeconds] = useState("20");
   const [direction, setDirection] = useState("vi_en");
   const [allowAnswerReview, setAllowAnswerReview] = useState(true);
+  const [allowStudy, setAllowStudy] = useState(true);
   const [showWrongAnswer, setShowWrongAnswer] = useState(true);
   const [wrongAnswerDisplayMs, setWrongAnswerDisplayMs] = useState("2400");
   const [state, formAction, pending] = useActionState(
@@ -61,7 +62,7 @@ export function CreateSetDialog() {
           Tạo bộ từ mới
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Tạo bộ từ mới</DialogTitle>
         </DialogHeader>
@@ -144,7 +145,7 @@ export function CreateSetDialog() {
             <div className="space-y-0.5">
               <Label htmlFor="showWrongAnswer">Hiện đáp án đúng khi trả lời sai</Label>
               <p className="text-xs text-zinc-500">
-                Khi tắt, học sinh chỉ thấy báo "Sai rồi!" mà không thấy đáp án đúng
+                Khi tắt, học sinh chỉ thấy báo “Sai rồi!” và đáp án được ẩn
               </p>
             </div>
             <input type="hidden" name="showWrongAnswer" value={showWrongAnswer ? "on" : "off"} />
@@ -153,6 +154,11 @@ export function CreateSetDialog() {
               checked={showWrongAnswer}
               onCheckedChange={setShowWrongAnswer}
             />
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+            <Label htmlFor="allowStudy">Cho phép Học bài</Label>
+            <input type="hidden" name="allowStudy" value={allowStudy ? "on" : "off"} />
+            <Switch id="allowStudy" checked={allowStudy} onCheckedChange={setAllowStudy} />
           </div>
           {showWrongAnswer && (
             <div className="space-y-2">

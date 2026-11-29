@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { toggleSetActive, deleteSet } from "@/app/admin/actions/sets";
+import { toggleSetActive, toggleSetStudy, deleteSet } from "@/app/admin/actions/sets";
 import { Switch } from "@/components/ui/switch";
 import { IconActionButton } from "@/components/icon-action-button";
 
@@ -17,6 +17,27 @@ export function SetActiveToggle({ id, isActive }: { id: string; isActive: boolea
         startTransition(async () => {
           await toggleSetActive(id, checked);
           toast.success(checked ? "Đã bật hoạt động" : "Đã tắt hoạt động");
+        })
+      }
+    />
+  );
+}
+
+export function SetStudyToggle({ id, title, allowStudy }: { id: string; title: string; allowStudy: boolean }) {
+  const [isPending, startTransition] = useTransition();
+  return (
+    <Switch
+      aria-label={`Cho phép Học bài: ${title}`}
+      checked={allowStudy}
+      disabled={isPending}
+      onCheckedChange={(checked) =>
+        startTransition(async () => {
+          try {
+            await toggleSetStudy(id, checked);
+            toast.success(checked ? "Đã bật Học bài" : "Đã tắt Học bài");
+          } catch {
+            toast.error("Không thể cập nhật Học bài. Vui lòng thử lại.");
+          }
         })
       }
     />

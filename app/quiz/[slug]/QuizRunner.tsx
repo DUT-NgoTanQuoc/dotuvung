@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
+import { StudentAudioToggle } from "@/components/StudentAudioToggle";
+import { playAnswerSound, prepareAnswerAudio } from "@/lib/student-audio";
 import { cn } from "@/lib/utils";
 
 const CONFETTI_COLORS = ["#B0C5F6", "#F6EEBF", "#A7C7E7", "#94A3B8"];
@@ -72,6 +74,7 @@ export function QuizRunner({ initialQuestion }: { initialQuestion: CurrentQuesti
     if (lockRef.current) return;
     lockRef.current = true;
     const orderIndex = question.orderIndex;
+    prepareAnswerAudio();
     startTransition(async () => {
       const result = await submitAnswer({ orderIndex, answer });
       if (result.status === "error") {
@@ -84,6 +87,7 @@ export function QuizRunner({ initialQuestion }: { initialQuestion: CurrentQuesti
       }
 
       setFeedback(result.feedback);
+      if (result.feedback) playAnswerSound(result.feedback.wasCorrect);
       setReviewing(true);
       const delay = result.feedback ? result.feedback.displayMs : 0;
 
@@ -132,6 +136,9 @@ export function QuizRunner({ initialQuestion }: { initialQuestion: CurrentQuesti
 
   return (
     <div className="space-y-4">
+      <div className="flex justify-end">
+        <StudentAudioToggle />
+      </div>
       <div className="flex items-center justify-between text-sm font-medium text-[#64748B]">
         <span>
           Từ <span className="font-semibold text-[#334155]">{question.questionNumber}</span>/

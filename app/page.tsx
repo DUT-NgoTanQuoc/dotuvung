@@ -15,7 +15,7 @@ export default async function Home({
     .findMany({
       where: { isActive: true },
       orderBy: { createdAt: "asc" },
-      select: { slug: true, title: true, totalQuestions: true },
+      select: { slug: true, title: true, totalQuestions: true, allowStudy: true },
     })
     .catch((error) => {
       console.error("Failed to load active vocabulary sets", error);

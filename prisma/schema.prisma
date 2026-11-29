@@ -20,6 +20,7 @@ model VocabularySet {
   secondsPerQuestion   Int      @default(20) @map("seconds_per_question")
   quizDirection        String   @default("vi_en") @map("quiz_direction")
   allowAnswerReview    Boolean  @default(true) @map("allow_answer_review")
+  allowStudy           Boolean  @default(true) @map("allow_study")
   showWrongAnswer      Boolean  @default(true) @map("show_wrong_answer")
   wrongAnswerDisplayMs Int      @default(2400) @map("wrong_answer_display_ms")
   isActive             Boolean  @default(true) @map("is_active")
