@@ -103,6 +103,7 @@ export type SubmitResult =
 export async function submitAnswer(input: {
   orderIndex: number;
   answer: string;
+  timedOut?: boolean;
 }): Promise<SubmitResult> {
   const auth = await readAttemptAuth();
   if (!auth) return { status: "error", reason: "no_attempt" };
@@ -139,7 +140,8 @@ export async function submitAnswer(input: {
 
   if (row && row.answeredAt === null) {
     const now = new Date();
-    const late = row.deadlineAt === null || now.getTime() > row.deadlineAt.getTime() + GRACE_MS;
+    // Automatic submission forfeits the question. The grace window still applies to manual answers.
+    const late = input.timedOut === true || row.deadlineAt === null || now.getTime() > row.deadlineAt.getTime() + GRACE_MS;
     const direction = row.direction === "en_vi" ? "en_vi" : "vi_en";
     const { correct: expected, accepted } = expectedAnswer(row.vocabulary, direction);
     const correct = late ? false : isAnswerCorrect(input.answer, expected, accepted);

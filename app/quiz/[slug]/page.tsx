@@ -79,10 +79,10 @@ export default async function QuizPage({
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center overflow-hidden px-4 py-10 sm:px-6">
+    <div className="relative isolate flex min-h-dvh flex-col items-center px-3 pb-5 pt-3 sm:px-6 sm:py-10">
       <BackgroundEffects />
       <div className="w-full max-w-md">
-        <h1 className="mb-6 text-center font-display text-xl font-semibold text-[#334155]">
+        <h1 className="mb-3 text-center font-display text-lg font-semibold text-[#334155] [overflow-wrap:anywhere] sm:mb-5 sm:text-xl">
           {set.title}
         </h1>
         <QuizRunner
