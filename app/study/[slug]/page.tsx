@@ -10,12 +10,10 @@ import { StudyActivities } from "./StudyActivities";
 
 export default async function StudyPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ name?: string | string[] }>;
 }) {
-  const [{ slug }, { name }] = await Promise.all([params, searchParams]);
+  const { slug } = await params;
   const set = await prisma.vocabularySet.findUnique({
     where: { slug, isActive: true, allowStudy: true },
     select: {
@@ -34,7 +32,7 @@ export default async function StudyPage({
 
   const quizHref = {
     pathname: "/",
-    query: { retrySlug: slug, retryName: typeof name === "string" ? name.trim().slice(0, 60) : "" },
+    query: { retrySlug: slug, fromStudy: "1" },
   };
 
   return (
@@ -43,7 +41,7 @@ export default async function StudyPage({
       <main className="mx-auto w-full max-w-4xl rounded-3xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Button asChild variant="ghost" className="shrink-0">
-            <Link href="/">
+            <Link href={quizHref}>
               <ArrowLeft aria-hidden />
               Trang chủ
             </Link>

@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/admin-access";
 import { getActiveTheme, hasUndoAvailable } from "@/lib/theme/service";
 import { THEME_PRESETS } from "@/lib/theme/presets";
 import { ThemeBuilderClient } from "@/app/admin/(dashboard)/settings/theme/ThemeBuilderClient";
@@ -8,9 +8,9 @@ export const metadata = {
 };
 
 export default async function ThemeSettingsPage() {
-  const session = await auth();
+  const admin = await requireAdminPage();
 
-  if (session?.user?.role !== "SUPER_ADMIN") {
+  if (admin.role !== "SUPER_ADMIN") {
     return (
       <div className="rounded-lg border border-border bg-card p-6 text-center text-text-secondary">
         <p className="font-medium text-text">Không có quyền truy cập</p>

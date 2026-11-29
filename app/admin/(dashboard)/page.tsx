@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/admin-access";
 import { ClipboardList, CheckCircle2, XCircle, BookOpenCheck, Trophy, Medal, CircleDot, CalendarClock } from "lucide-react";
 import { getDashboardCounts } from "@/lib/exam-scheduling/service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,7 @@ const RANK_STYLES = [
 ];
 
 export default async function AdminDashboard() {
+  await requireAdminPage();
   const [total, passCount, activeSets, topStudents, examCounts] = await Promise.all([
     prisma.attempt.count({ where: { finishedAt: { not: null } } }),
     prisma.attempt.count({ where: { finishedAt: { not: null }, isPass: true } }),

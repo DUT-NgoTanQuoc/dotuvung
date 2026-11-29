@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getAdminActor } from "@/lib/admin-access";
 import { prisma } from "@/lib/prisma";
 import { readAttemptAuth } from "@/lib/quiz/session";
 import { Card, CardContent } from "@/components/ui/card";
@@ -49,9 +50,13 @@ export default async function ResultPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const [attemptAuth, admin] = await Promise.all([readAttemptAuth(), getAdminActor()]);
+  const ownerToken = attemptAuth?.id === id ? attemptAuth.token : null;
+  const where = admin ? { id } : ownerToken ? { id, sessionToken: ownerToken, finishedAt: { not: null } } : null;
+  if (!where) notFound();
 
   const attempt = await prisma.attempt.findUnique({
-    where: { id },
+    where,
     include: {
       set: true,
       answers: {
@@ -63,20 +68,12 @@ export default async function ResultPage({
 
   if (!attempt) notFound();
 
-  if (!attempt.finishedAt) {
-    // In-progress attempt: only the owning browser (matching cookie) may peek at it.
-    const auth = await readAttemptAuth();
-    if (!auth || auth.id !== attempt.id || auth.token !== attempt.sessionToken) {
-      notFound();
-    }
-  }
-
   const minutes = attempt.duration ? Math.floor(attempt.duration / 60) : 0;
   const seconds = attempt.duration ? attempt.duration % 60 : 0;
   const wrongCount = attempt.total - attempt.score;
   const percent = attempt.total > 0 ? Math.round((attempt.score / attempt.total) * 100) : 0;
-  const canRetry = attempt.finishedAt !== null && !attempt.isPass;
-  const retryHref = `/?retrySlug=${encodeURIComponent(attempt.set.slug)}&retryName=${encodeURIComponent(attempt.studentName)}`;
+  const canRetry = attempt.finishedAt !== null && !attempt.isPass && ownerToken === attempt.sessionToken;
+  const retryHref = { pathname: "/", query: { retrySlug: attempt.set.slug, retry: "1" } };
 
   const tierMessage =
     percent >= 90 ? "Xuất sắc!" : percent >= 70 ? "Rất tốt!" : percent >= 50 ? "Cố gắng thêm nhé!" : null;

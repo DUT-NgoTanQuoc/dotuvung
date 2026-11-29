@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getAdminActor } from "@/lib/admin-access";
 import {
   ThemeForbiddenError,
   ThemeValidationError,
@@ -26,11 +26,11 @@ async function getClientIp(): Promise<string | null> {
 }
 
 async function requireSuperAdminSession() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    throw new ThemeForbiddenError("Bạn cần đăng nhập.");
+  const admin = await getAdminActor();
+  if (admin?.role !== "SUPER_ADMIN") {
+    throw new ThemeForbiddenError("Chỉ Super Admin được chỉnh giao diện website.");
   }
-  return { id: session.user.id, role: session.user.role };
+  return admin;
 }
 
 function parseColorsFromFormData(formData: FormData, prefix: "light" | "dark"): ThemeColors {

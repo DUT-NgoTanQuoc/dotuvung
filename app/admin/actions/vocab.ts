@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ADMIN_ACCESS_MESSAGE, getAdminActor, requireAdmin } from "@/lib/admin-access";
 import { prisma } from "@/lib/prisma";
 
 export type VocabFormState = { error?: string; addedCount?: number };
@@ -22,6 +23,7 @@ export async function bulkAddVocabulary(
   _prev: VocabFormState,
   formData: FormData
 ): Promise<VocabFormState> {
+  if (!(await getAdminActor())) return { error: ADMIN_ACCESS_MESSAGE };
   const raw = String(formData.get("bulk") ?? "");
   const lines = raw
     .split("\n")
@@ -61,6 +63,7 @@ export async function bulkAddVocabulary(
 }
 
 export async function updateVocabulary(id: string, formData: FormData): Promise<void> {
+  await requireAdmin();
   const english = String(formData.get("english") ?? "").trim();
   const vietnamese = String(formData.get("vietnamese") ?? "").trim();
   const acceptedAnswers = parseCsv(String(formData.get("acceptedAnswers") ?? ""));
@@ -75,6 +78,7 @@ export async function updateVocabulary(id: string, formData: FormData): Promise<
 }
 
 export async function deleteVocabulary(id: string): Promise<void> {
+  await requireAdmin();
   const vocab = await prisma.vocabulary.delete({ where: { id } });
   revalidatePath(`/admin/vocabulary-sets/${vocab.setId}`);
 }

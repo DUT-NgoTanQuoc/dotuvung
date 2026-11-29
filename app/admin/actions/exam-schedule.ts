@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getAdminActor } from "@/lib/admin-access";
 import { zonedTimeToUtc, DEFAULT_TIMEZONE } from "@/lib/exam-scheduling/timezone";
 import {
   ScheduleForbiddenError,
@@ -19,11 +19,11 @@ import type { Actor } from "@/lib/exam-scheduling/types";
 export type ScheduleFormState = { error?: string; ok?: boolean };
 
 async function getActor(): Promise<Actor> {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const admin = await getAdminActor();
+  if (!admin) {
     throw new ScheduleForbiddenError("Bạn cần đăng nhập với quyền Admin.");
   }
-  return { id: session.user.id, role: session.user.role };
+  return admin;
 }
 
 function parseDateTimeField(formData: FormData, field: string, timezone: string): Date | null {

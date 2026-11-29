@@ -1,5 +1,6 @@
 import { CalendarClock, CircleDot, Archive, FileClock, XCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/admin-access";
 import { getDashboardCounts, getRecentActivity, listSchedulesForAdmin } from "@/lib/exam-scheduling/service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,7 @@ import { ExamScheduleExplorer } from "@/app/admin/(dashboard)/exam-schedules/Exa
 export const dynamic = "force-dynamic";
 
 export default async function ExamSchedulesPage() {
+  await requireAdminPage();
   const now = new Date();
   const [counts, schedules, recentActivity, availableSets] = await Promise.all([
     getDashboardCounts(now),

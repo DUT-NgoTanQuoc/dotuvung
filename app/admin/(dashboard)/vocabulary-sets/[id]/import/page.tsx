@@ -2,11 +2,13 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/admin-access";
 import { ImportWizard } from "@/app/admin/(dashboard)/vocabulary-sets/[id]/import/ImportWizard";
 
 export const dynamic = "force-dynamic";
 
 export default async function ImportVocabularyPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage();
   const { id } = await params;
   const set = await prisma.vocabularySet.findUnique({
     where: { id },

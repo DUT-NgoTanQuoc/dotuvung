@@ -1,9 +1,11 @@
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/admin-access";
 import { AttemptsTable } from "@/app/admin/(dashboard)/attempts/AttemptsTable";
 
 export const dynamic = "force-dynamic";
 
 export default async function AttemptsPage() {
+  await requireAdminPage();
   const attempts = await prisma.attempt.findMany({
     where: { finishedAt: { not: null } },
     orderBy: { finishedAt: "desc" },

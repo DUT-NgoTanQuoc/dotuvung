@@ -1,12 +1,11 @@
-import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { auth, signOut } from "@/lib/auth";
+import { signOut } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/admin-access";
 import { Button } from "@/components/ui/button";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
-  if (!session?.user) redirect("/admin/login");
+  await requireAdminPage();
 
   return (
     <div className="min-h-screen bg-background">

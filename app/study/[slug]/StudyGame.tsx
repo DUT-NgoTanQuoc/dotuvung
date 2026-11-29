@@ -18,7 +18,7 @@ export function StudyGame({
   words: StudyWord[];
   progress: MatchingProgress;
   onProgressChange: (next: MatchingProgress) => void;
-  quizHref: { pathname: string; query: { retrySlug: string; retryName: string } };
+  quizHref: { pathname: string; query: { retrySlug: string; fromStudy: string } };
 }) {
   const { rounds, roundIndex, matchedWordIds, missedWordIds, isReview, pairsPerRound } = progress;
   const [selected, setSelected] = useState<StudyTile | null>(null);

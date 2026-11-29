@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { AlertCircle, BookOpen, Loader2 } from "lucide-react";
@@ -22,21 +22,45 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 type SetOption = { slug: string; title: string; totalQuestions: number; allowStudy: boolean };
 
 const initialState: StartAttemptState = {};
+const subscribeToStudyDraft = () => () => {};
+const studyDraftKey = (slug: string) => `dotuvung-study-draft:${slug}`;
 
 export function StartCard({
   sets,
   defaultSlug,
   defaultName,
+  restoreStudyDraft,
 }: {
   sets: SetOption[];
   defaultSlug?: string;
   defaultName?: string;
+  restoreStudyDraft: boolean;
 }) {
   const [state, formAction, pending] = useActionState(startAttempt, initialState);
   const validDefaultSlug = defaultSlug && sets.some((s) => s.slug === defaultSlug) ? defaultSlug : undefined;
   const [selectedSlug, setSelectedSlug] = useState(validDefaultSlug ?? sets[0]?.slug ?? "");
-  const [studentName, setStudentName] = useState(defaultName ?? "");
+  const [editedName, setEditedName] = useState<string | null>(null);
+  const draftName = useSyncExternalStore(subscribeToStudyDraft, () => {
+    if (!restoreStudyDraft || !validDefaultSlug) return "";
+    try {
+      return window.sessionStorage.getItem(studyDraftKey(validDefaultSlug)) ?? "";
+    } catch {
+      return "";
+    }
+  }, () => "");
+  const studentName = editedName ?? defaultName ?? draftName;
   const canStudy = sets.some((set) => set.slug === selectedSlug && set.allowStudy);
+
+  function saveStudyDraft() {
+    try {
+      const key = studyDraftKey(selectedSlug);
+      const name = studentName.trim().slice(0, 60);
+      if (name) window.sessionStorage.setItem(key, name);
+      else window.sessionStorage.removeItem(key);
+    } catch {
+      // Học bài vẫn mở được khi trình duyệt chặn lưu trữ.
+    }
+  }
 
   return (
     <motion.div
@@ -77,7 +101,7 @@ export function StartCard({
                 maxLength={60}
                 autoComplete="name"
                 value={studentName}
-                onChange={(event) => setStudentName(event.target.value)}
+                onChange={(event) => setEditedName(event.target.value)}
                 className="h-14 rounded-2xl border-transparent bg-white/80 px-4 text-base text-[#334155] transition-all duration-200 ease-in-out focus-visible:border-[#B0C5F6] focus-visible:shadow-[0_0_20px_rgba(176,197,246,0.4)] focus-visible:ring-0"
               />
             </div>
@@ -93,10 +117,8 @@ export function StartCard({
               {canStudy && !pending && (
                 <Button asChild variant="outline" className="h-14 flex-1 rounded-2xl text-base font-semibold">
                   <Link
-                    href={{
-                      pathname: `/study/${encodeURIComponent(selectedSlug)}`,
-                      query: studentName.trim() ? { name: studentName.trim() } : {},
-                    }}
+                    href={`/study/${encodeURIComponent(selectedSlug)}`}
+                    onClick={saveStudyDraft}
                     prefetch={false}
                   >
                     <BookOpen aria-hidden />

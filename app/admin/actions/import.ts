@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { ADMIN_ACCESS_MESSAGE, getAdminActor, requireAdmin } from "@/lib/admin-access";
 import { parseImportInput } from "@/lib/import-vocabulary/parser";
 import { validateRows, resolveDuplicates, type PreviewRow, type DuplicateStrategy } from "@/lib/import-vocabulary/validator";
 import type { ImportSource, ColumnMapping } from "@/lib/import-vocabulary/types";
@@ -46,6 +46,7 @@ export async function analyzeImport(
   _prev: AnalyzeState,
   formData: FormData
 ): Promise<AnalyzeState> {
+  if (!(await getAdminActor())) return { status: "error", message: ADMIN_ACCESS_MESSAGE };
   const source = String(formData.get("source") ?? "") as ImportSource;
   const lowercase = formData.get("lowercase") === "on";
   const fileEntry = formData.get("file");
@@ -113,8 +114,7 @@ export async function confirmImport(
   rows: PreviewRow[],
   strategy: DuplicateStrategy
 ): Promise<ImportResult> {
-  const session = await auth();
-  const adminEmail = session?.user?.email ?? "unknown";
+  const { email: adminEmail } = await requireAdmin();
   const plan = resolveDuplicates(rows, strategy);
 
   await prisma.$transaction(async (tx) => {
@@ -125,7 +125,7 @@ export async function confirmImport(
     }
     for (const update of plan.updates) {
       await tx.vocabulary.update({
-        where: { id: update.id },
+        where: { id: update.id, setId },
         data: { english: update.english, vietnamese: update.vietnamese },
       });
     }
