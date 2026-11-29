@@ -4,24 +4,53 @@ import { useEffect, useState, useSyncExternalStore, type ComponentProps } from "
 import { ArrowLeft, ArrowRight, RotateCw, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isStudentAudioEnabled, speakEnglish, subscribeToStudentAudio } from "@/lib/student-audio";
-import { DESKTOP_PAIRS_PER_ROUND, MOBILE_PAIRS_PER_ROUND, type StudyRoundSize, type StudyWord } from "@/lib/study/matching";
+import { DESKTOP_PAIRS_PER_ROUND, MOBILE_PAIRS_PER_ROUND, type StudyWord } from "@/lib/study/matching";
+import { decodeStudyProgress, encodeStudyProgress, initialStudyProgress, newMatchingPass, type FlashcardProgress, type StudyProgress } from "@/lib/study/progress";
 import { StudyGame } from "./StudyGame";
 
-export function StudyActivities(props: Omit<ComponentProps<typeof StudyGame>, "pairsPerRound">) {
-  const [activity, setActivity] = useState<"flashcards" | "matching">("flashcards");
-  const [pairsPerRound, setPairsPerRound] = useState<StudyRoundSize | null>(null);
+type StudyActivitiesProps = Pick<ComponentProps<typeof StudyGame>, "words" | "quizHref"> & { slug: string; revision: string };
+
+const subscribeToHydration = () => () => {};
+
+export function StudyActivities(props: StudyActivitiesProps) {
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  if (!hydrated) return <p role="status" className="mt-5 text-sm text-muted-foreground">Đang tải bài học…</p>;
+  return <StudySession {...props} />;
+}
+
+function StudySession({ words, quizHref, slug, revision }: StudyActivitiesProps) {
+  const storageKey = `dotuvung-study:${slug}`;
+  const [progress, setProgress] = useState(() => {
+    try {
+      return decodeStudyProgress(window.localStorage.getItem(storageKey), revision, words);
+    } catch {
+      return initialStudyProgress;
+    }
+  });
+  const { activity, matching, flashcard } = progress;
   const showFlashcards = activity === "flashcards";
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
+  function updateProgress(next: StudyProgress) {
+    setProgress(next);
+    try {
+      if (next === initialStudyProgress) window.localStorage.removeItem(storageKey);
+      else window.localStorage.setItem(storageKey, encodeStudyProgress(next, revision));
+    } catch {
+      // Continue in memory when storage is disabled or full.
+    }
+  }
+
   function changeActivity(nextActivity: typeof activity) {
     if (nextActivity === activity) return;
     window.speechSynthesis?.cancel();
-    if (nextActivity === "matching" && pairsPerRound === null) {
+    let nextMatching = matching;
+    if (nextActivity === "matching" && !nextMatching) {
       const isWide = window.matchMedia("(min-width: 40rem)").matches;
-      setPairsPerRound(isWide ? DESKTOP_PAIRS_PER_ROUND : MOBILE_PAIRS_PER_ROUND);
+      nextMatching = newMatchingPass(words, isWide ? DESKTOP_PAIRS_PER_ROUND : MOBILE_PAIRS_PER_ROUND);
     }
-    setActivity(nextActivity);
+    updateProgress({ ...progress, activity: nextActivity, matching: nextMatching });
   }
 
   return (
@@ -35,27 +64,40 @@ export function StudyActivities(props: Omit<ComponentProps<typeof StudyGame>, "p
         </Button>
       </div>
       <div hidden={!showFlashcards}>
-        <Flashcards words={props.words} />
+        <Flashcards words={words} progress={flashcard} onProgressChange={(next) => updateProgress({ ...progress, flashcard: next })} />
       </div>
-      {pairsPerRound !== null && (
+      {matching && (
         <div hidden={showFlashcards}>
-          <StudyGame {...props} pairsPerRound={pairsPerRound} />
+          <StudyGame words={words} quizHref={quizHref} progress={matching} onProgressChange={(next) => updateProgress({ ...progress, matching: next })} />
+        </div>
+      )}
+      {(matching || flashcard.index > 0 || !flashcard.showEnglish) && (
+        <div className="mt-5 flex justify-end">
+          <Button type="button" variant="ghost" className="min-h-11" onClick={() => {
+            window.speechSynthesis?.cancel();
+            updateProgress(initialStudyProgress);
+          }}>
+            <RotateCw aria-hidden />
+            Học lại từ đầu
+          </Button>
         </div>
       )}
     </>
   );
 }
 
-function Flashcards({ words }: { words: StudyWord[] }) {
-  const [index, setIndex] = useState(0);
-  const [showEnglish, setShowEnglish] = useState(true);
+function Flashcards({ words, progress, onProgressChange }: {
+  words: StudyWord[];
+  progress: FlashcardProgress;
+  onProgressChange: (next: FlashcardProgress) => void;
+}) {
+  const { index, showEnglish } = progress;
   const audioEnabled = useSyncExternalStore(subscribeToStudentAudio, isStudentAudioEnabled, () => true);
   const word = words[index];
 
   function moveCard(offset: number) {
     window.speechSynthesis?.cancel();
-    setIndex(index + offset);
-    setShowEnglish(true);
+    onProgressChange({ index: index + offset, showEnglish: true });
   }
 
   return (
@@ -66,7 +108,7 @@ function Flashcards({ words }: { words: StudyWord[] }) {
       <div className="relative">
         <button
           type="button"
-          onClick={() => setShowEnglish(!showEnglish)}
+          onClick={() => onProgressChange({ index, showEnglish: !showEnglish })}
           className="flex min-h-56 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 px-5 pb-5 pt-14 text-center shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-64"
         >
           <span className="text-sm font-medium text-muted-foreground">{showEnglish ? "Tiếng Anh" : "Tiếng Việt"}</span>

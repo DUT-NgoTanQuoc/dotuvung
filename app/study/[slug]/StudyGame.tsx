@@ -5,31 +5,30 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { playAnswerSound, speakEnglish } from "@/lib/student-audio";
-import { createStudyRounds, type StudyRoundSize, type StudyTile, type StudyWord } from "@/lib/study/matching";
+import type { StudyTile, StudyWord } from "@/lib/study/matching";
+import { newMatchingPass, type MatchingProgress } from "@/lib/study/progress";
 import { cn } from "@/lib/utils";
 
 export function StudyGame({
   words,
-  pairsPerRound,
+  progress,
+  onProgressChange,
   quizHref,
 }: {
   words: StudyWord[];
-  pairsPerRound: StudyRoundSize;
+  progress: MatchingProgress;
+  onProgressChange: (next: MatchingProgress) => void;
   quizHref: { pathname: string; query: { retrySlug: string; retryName: string } };
 }) {
-  const [rounds, setRounds] = useState(() => createStudyRounds(words, pairsPerRound));
-  const [roundIndex, setRoundIndex] = useState(0);
+  const { rounds, roundIndex, matchedWordIds, missedWordIds, isReview, pairsPerRound } = progress;
   const [selected, setSelected] = useState<StudyTile | null>(null);
   const [feedback, setFeedback] = useState<{ secondId: string; correct: boolean } | null>(null);
-  const [matchedWordIds, setMatchedWordIds] = useState<string[]>([]);
-  const [missedWordIds, setMissedWordIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [isReview, setIsReview] = useState(false);
   const timer = useRef<number | null>(null);
   const tiles = rounds[roundIndex];
-  const roundComplete = tiles.every((tile) => matchedWordIds.includes(tile.wordId));
+  const roundComplete = !feedback && tiles.every((tile) => matchedWordIds.includes(tile.wordId));
   const passSize = rounds.reduce((count, round) => count + round.length / 2, 0);
   const passComplete = matchedWordIds.length === passSize;
-  const needsReview = missedWordIds.size > 0;
+  const needsReview = missedWordIds.length > 0;
 
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -45,11 +44,10 @@ export function StudyGame({
 
     const correct = selected.wordId === tile.wordId && selected.language !== tile.language;
     setFeedback({ secondId: tile.id, correct });
-    if (!correct) {
-      setMissedWordIds((ids) => new Set([...ids, selected.wordId, tile.wordId]));
-    }
+    onProgressChange(correct
+      ? { ...progress, matchedWordIds: [...matchedWordIds, tile.wordId] }
+      : { ...progress, missedWordIds: [...new Set([...missedWordIds, selected.wordId, tile.wordId])] });
     timer.current = window.setTimeout(() => {
-      if (correct) setMatchedWordIds((ids) => [...ids, tile.wordId]);
       setSelected(null);
       setFeedback(null);
       timer.current = null;
@@ -59,11 +57,7 @@ export function StudyGame({
   }
 
   function startPass(passWords: StudyWord[], review: boolean) {
-    setRounds(createStudyRounds(passWords, pairsPerRound));
-    setRoundIndex(0);
-    setMatchedWordIds([]);
-    setMissedWordIds(new Set());
-    setIsReview(review);
+    onProgressChange(newMatchingPass(passWords, pairsPerRound, review));
   }
 
   return (
@@ -91,9 +85,9 @@ export function StudyGame({
                   <Button
                     type="button"
                     className="h-10"
-                    onClick={() => startPass(words.filter((word) => missedWordIds.has(word.id)), true)}
+                    onClick={() => startPass(words.filter((word) => missedWordIds.includes(word.id)), true)}
                   >
-                    Ôn lại {missedWordIds.size} từ
+                    Ôn lại {missedWordIds.length} từ
                     <ArrowRight aria-hidden />
                   </Button>
                 ) : (
@@ -110,7 +104,7 @@ export function StudyGame({
           ) : (
             <>
               <h2 className="font-display text-xl font-semibold">Đã ghép hết nhóm này!</h2>
-              <Button type="button" className="mt-4 h-10" onClick={() => setRoundIndex(roundIndex + 1)}>
+              <Button type="button" className="mt-4 h-10" onClick={() => onProgressChange({ ...progress, roundIndex: roundIndex + 1 })}>
                 Nhóm tiếp theo
                 <ArrowRight aria-hidden />
               </Button>
@@ -120,9 +114,9 @@ export function StudyGame({
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
           {tiles.map((tile) => {
-            const matched = matchedWordIds.includes(tile.wordId);
             const isSelected = selected?.id === tile.id;
             const isEvaluated = feedback && (isSelected || feedback.secondId === tile.id);
+            const matched = !isEvaluated && matchedWordIds.includes(tile.wordId);
             return (
               <button
                 key={tile.id}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -27,6 +28,10 @@ export default async function StudyPage({
   });
   if (!set) notFound();
 
+  const revision = createHash("sha256")
+    .update(JSON.stringify(set.vocabularies.map(({ id, english, vietnamese }) => [id, english, vietnamese])))
+    .digest("hex");
+
   const quizHref = {
     pathname: "/",
     query: { retrySlug: slug, retryName: typeof name === "string" ? name.trim().slice(0, 60) : "" },
@@ -55,7 +60,9 @@ export default async function StudyPage({
         <h1 className="break-words font-display text-2xl font-bold sm:text-3xl">Học bài · {set.title}</h1>
         {set.vocabularies.length > 0 ? (
           <StudyActivities
-            key={slug}
+            key={`${slug}:${revision}`}
+            slug={slug}
+            revision={revision}
             words={set.vocabularies}
             quizHref={quizHref}
           />

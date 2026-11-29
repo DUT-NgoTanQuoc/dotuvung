@@ -17,6 +17,13 @@ export type StudyTile = {
   text: string;
 };
 
+export function studyTilesForWord(word: StudyWord): [StudyTile, StudyTile] {
+  return [
+    { id: `${word.id}-en`, wordId: word.id, language: "en", text: word.english },
+    { id: `${word.id}-vi`, wordId: word.id, language: "vi", text: word.vietnamese },
+  ];
+}
+
 function labelKey(label: string) {
   return label.trim().replace(/\s+/g, " ").normalize("NFC").toLowerCase();
 }
@@ -42,10 +49,7 @@ export function createStudyRounds(
     }
     englishLabels.add(english);
     vietnameseLabels.add(vietnamese);
-    tiles.push(
-      { id: `${word.id}-en`, wordId: word.id, language: "en", text: word.english },
-      { id: `${word.id}-vi`, wordId: word.id, language: "vi", text: word.vietnamese },
-    );
+    tiles.push(...studyTilesForWord(word));
   }
 
   if (tiles.length > 0) rounds.push(shuffle(tiles));
