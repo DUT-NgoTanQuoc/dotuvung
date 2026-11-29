@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { createStudyRounds } from "./matching";
+import { createStudyRounds, DESKTOP_PAIRS_PER_ROUND, MOBILE_PAIRS_PER_ROUND } from "./matching";
 
 describe("createStudyRounds", () => {
-  it("includes every pair once and limits each group to sixteen tiles", () => {
+  it.each([
+    { pairsPerRound: DESKTOP_PAIRS_PER_ROUND, tileCounts: [16, 16, 6] },
+    { pairsPerRound: MOBILE_PAIRS_PER_ROUND, tileCounts: [8, 8, 8, 8, 6] },
+  ])("includes every pair once with a limit of $pairsPerRound pairs per group", ({ pairsPerRound, tileCounts }) => {
     const words = Array.from({ length: 19 }, (_, index) => ({
       id: String(index),
       english: `Term ${index}`,
       vietnamese: `Nghĩa ${index}`,
     }));
 
-    const rounds = createStudyRounds(words);
+    const rounds = createStudyRounds(words, pairsPerRound);
 
-    expect(rounds.map((round) => round.length)).toEqual([16, 16, 6]);
+    expect(rounds.map((round) => round.length)).toEqual(tileCounts);
     expect(rounds.flat().map((tile) => tile.id).sort()).toEqual(
       words.flatMap(({ id }) => [`${id}-en`, `${id}-vi`]).sort(),
     );

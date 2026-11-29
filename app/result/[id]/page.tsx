@@ -3,14 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { readAttemptAuth } from "@/lib/quiz/session";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Trophy, XCircle, Clock, Home, BookX, RotateCcw, Check, X, CheckCircle2 } from "lucide-react";
@@ -92,7 +84,7 @@ export default async function ResultPage({
   return (
     <div className="relative flex min-h-screen flex-col items-center overflow-hidden px-4 py-12">
       <BackgroundEffects />
-      <div className="relative w-full max-w-md space-y-6 animate-in fade-in zoom-in-95 duration-500">
+      <div className="relative w-full max-w-md space-y-6 animate-in fade-in zoom-in-95 duration-500 sm:max-w-xl">
         {attempt.isPass && <Confetti />}
         <Card className="relative overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_20px_50px_-15px_rgba(176,197,246,0.5)]">
           <CardContent className="space-y-4 pt-6 text-center">
@@ -112,7 +104,7 @@ export default async function ResultPage({
             </div>
 
             <h1 className="font-display text-2xl font-bold text-[#334155]">🎉 Hoàn thành!</h1>
-            <p className="text-sm text-[#64748B]">
+            <p className="text-sm text-[#64748B] [overflow-wrap:anywhere]">
               {attempt.studentName} · {attempt.set.title}
             </p>
 
@@ -178,54 +170,50 @@ export default async function ResultPage({
                 <BookX className="h-4 w-4 text-red-400" />
                 Chi tiết từng câu
               </h2>
-              <div className="overflow-hidden rounded-2xl border border-[#E2E8F0]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-10">#</TableHead>
-                      <TableHead>Câu hỏi</TableHead>
-                      <TableHead>Đáp án đúng</TableHead>
-                      <TableHead>Bạn trả lời</TableHead>
-                      <TableHead className="w-16">Kết quả</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {attempt.answers.map((a, i) => {
-                      const isEnVi = a.direction === "en_vi";
-                      const prompt = isEnVi ? a.vocabulary.english : a.vocabulary.vietnamese;
-                      const correctAnswer = isEnVi ? a.vocabulary.vietnamese : a.vocabulary.english;
-                      return (
-                        <TableRow
-                          key={a.id}
-                          className={cn(
-                            "animate-in fade-in slide-in-from-bottom-1 duration-200",
-                            !a.isCorrect && "bg-red-50/50"
-                          )}
-                          style={{ animationDelay: `${Math.min(i, 15) * 20}ms`, animationFillMode: "backwards" }}
-                        >
-                          <TableCell className="text-[#94A3B8]">{a.orderIndex + 1}</TableCell>
-                          <TableCell>{prompt}</TableCell>
-                          <TableCell className="font-medium">{correctAnswer}</TableCell>
-                          <TableCell className="text-[#64748B]">
-                            {a.timedOut ? (
-                              <span className="italic text-amber-600">Hết giờ</span>
-                            ) : (
-                              a.userAnswer || <span className="italic text-[#94A3B8]">(bỏ trống)</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {a.isCorrect ? (
-                              <Check className="h-4 w-4 text-emerald-600" />
-                            ) : (
-                              <X className="h-4 w-4 text-red-500" />
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <ol className="space-y-3">
+                {attempt.answers.map((answer) => {
+                  const isEnVi = answer.direction === "en_vi";
+                  const prompt = isEnVi ? answer.vocabulary.english : answer.vocabulary.vietnamese;
+                  const correctAnswer = isEnVi ? answer.vocabulary.vietnamese : answer.vocabulary.english;
+                  const answerLang = isEnVi ? "vi" : "en";
+                  const StatusIcon = answer.isCorrect ? Check : X;
+
+                  return (
+                    <li key={answer.id} className={cn(
+                      "space-y-3 rounded-2xl border p-3 text-sm [overflow-wrap:anywhere] sm:p-4",
+                      answer.isCorrect ? "border-slate-200" : "border-red-200 bg-red-50/50",
+                    )}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-slate-600">Câu {answer.orderIndex + 1}</span>
+                        <span className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold",
+                          answer.isCorrect ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800",
+                        )}>
+                          <StatusIcon size={14} aria-hidden />
+                          {answer.isCorrect ? "Đúng" : "Sai"}
+                        </span>
+                      </div>
+                      <p lang={isEnVi ? "en" : "vi"} className="whitespace-pre-line text-base font-semibold text-slate-800">{prompt}</p>
+                      <dl className="grid gap-2 sm:grid-cols-2 sm:gap-4">
+                        <div>
+                          <dt className="text-xs font-medium text-slate-600">Bạn trả lời</dt>
+                          <dd className="mt-0.5 whitespace-pre-line text-slate-800">
+                            {answer.timedOut ? (
+                              <span className="text-amber-800">Hết giờ</span>
+                            ) : answer.userAnswer ? (
+                              <span lang={answerLang}>{answer.userAnswer}</span>
+                            ) : "Bỏ trống"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs font-medium text-slate-600">Đáp án đúng</dt>
+                          <dd lang={answerLang} className="mt-0.5 whitespace-pre-line font-medium text-slate-800">{correctAnswer}</dd>
+                        </div>
+                      </dl>
+                    </li>
+                  );
+                })}
+              </ol>
             </CardContent>
           </Card>
         )}

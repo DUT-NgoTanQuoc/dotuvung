@@ -4,11 +4,12 @@ import { useEffect, useState, useSyncExternalStore, type ComponentProps } from "
 import { ArrowLeft, ArrowRight, RotateCw, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isStudentAudioEnabled, speakEnglish, subscribeToStudentAudio } from "@/lib/student-audio";
-import type { StudyWord } from "@/lib/study/matching";
+import { DESKTOP_PAIRS_PER_ROUND, MOBILE_PAIRS_PER_ROUND, type StudyRoundSize, type StudyWord } from "@/lib/study/matching";
 import { StudyGame } from "./StudyGame";
 
-export function StudyActivities(props: ComponentProps<typeof StudyGame>) {
+export function StudyActivities(props: Omit<ComponentProps<typeof StudyGame>, "pairsPerRound">) {
   const [activity, setActivity] = useState<"flashcards" | "matching">("flashcards");
+  const [pairsPerRound, setPairsPerRound] = useState<StudyRoundSize | null>(null);
   const showFlashcards = activity === "flashcards";
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
@@ -16,25 +17,31 @@ export function StudyActivities(props: ComponentProps<typeof StudyGame>) {
   function changeActivity(nextActivity: typeof activity) {
     if (nextActivity === activity) return;
     window.speechSynthesis?.cancel();
+    if (nextActivity === "matching" && pairsPerRound === null) {
+      const isWide = window.matchMedia("(min-width: 40rem)").matches;
+      setPairsPerRound(isWide ? DESKTOP_PAIRS_PER_ROUND : MOBILE_PAIRS_PER_ROUND);
+    }
     setActivity(nextActivity);
   }
 
   return (
     <>
       <div role="group" aria-label="Chế độ học bài" className="my-5 flex flex-wrap gap-2">
-        <Button type="button" variant={showFlashcards ? "default" : "outline"} aria-pressed={showFlashcards} onClick={() => changeActivity("flashcards")}>
+        <Button type="button" className="min-h-11 px-4" variant={showFlashcards ? "default" : "outline"} aria-pressed={showFlashcards} onClick={() => changeActivity("flashcards")}>
           Flashcard
         </Button>
-        <Button type="button" variant={showFlashcards ? "outline" : "default"} aria-pressed={!showFlashcards} onClick={() => changeActivity("matching")}>
+        <Button type="button" className="min-h-11 px-4" variant={showFlashcards ? "outline" : "default"} aria-pressed={!showFlashcards} onClick={() => changeActivity("matching")}>
           Ghép từ
         </Button>
       </div>
       <div hidden={!showFlashcards}>
         <Flashcards words={props.words} />
       </div>
-      <div hidden={showFlashcards}>
-        <StudyGame {...props} />
-      </div>
+      {pairsPerRound !== null && (
+        <div hidden={showFlashcards}>
+          <StudyGame {...props} pairsPerRound={pairsPerRound} />
+        </div>
+      )}
     </>
   );
 }

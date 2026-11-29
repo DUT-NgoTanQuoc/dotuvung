@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { StudentAudioToggle } from "@/components/StudentAudioToggle";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -50,32 +51,36 @@ export function StartCard({
             <StudentAudioToggle />
           </div>
           <form action={formAction} className="space-y-4">
-            <Input
-              name="studentName"
-              placeholder="Nhập tên của bạn..."
-              required
-              minLength={2}
-              maxLength={60}
-              autoComplete="name"
-              value={studentName}
-              onChange={(event) => setStudentName(event.target.value)}
-              autoFocus
-              className="h-14 rounded-2xl border-transparent bg-white/80 px-4 text-base text-[#334155] placeholder:text-[#94A3B8] transition-all duration-200 ease-in-out focus-visible:border-[#B0C5F6] focus-visible:shadow-[0_0_20px_rgba(176,197,246,0.4)] focus-visible:ring-0"
-            />
-
             <input type="hidden" name="setSlug" value={selectedSlug} />
-            <Select value={selectedSlug} onValueChange={setSelectedSlug}>
-              <SelectTrigger className="h-14 w-full rounded-2xl border-transparent bg-white/80 px-4 text-base text-[#334155] transition-all duration-200 ease-in-out data-[placeholder]:text-[#94A3B8]">
-                <SelectValue placeholder="Chọn bộ từ vựng..." />
-              </SelectTrigger>
-              <SelectContent>
-                {sets.map((s) => (
-                  <SelectItem key={s.slug} value={s.slug}>
-                    {s.title} ({s.totalQuestions} từ)
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="space-y-2">
+              <Label htmlFor="start-set" className="text-[#334155]">Bộ từ vựng</Label>
+              <Select value={selectedSlug} onValueChange={setSelectedSlug}>
+                <SelectTrigger id="start-set" className="h-14 w-full min-w-0 rounded-2xl border-transparent bg-white/80 px-4 text-base text-[#334155] transition-all duration-200 ease-in-out data-[placeholder]:text-[#94A3B8]">
+                  <SelectValue placeholder="Chọn bộ từ vựng" />
+                </SelectTrigger>
+                <SelectContent position="popper" align="start" className="max-w-(--radix-select-content-available-width)">
+                  {sets.map((s) => (
+                    <SelectItem key={s.slug} value={s.slug} className="min-h-11 whitespace-normal">
+                      {s.title} ({s.totalQuestions} từ)
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="start-student-name" className="text-[#334155]">Tên để dò bài</Label>
+              <Input
+                id="start-student-name"
+                name="studentName"
+                required
+                minLength={2}
+                maxLength={60}
+                autoComplete="name"
+                value={studentName}
+                onChange={(event) => setStudentName(event.target.value)}
+                className="h-14 rounded-2xl border-transparent bg-white/80 px-4 text-base text-[#334155] transition-all duration-200 ease-in-out focus-visible:border-[#B0C5F6] focus-visible:shadow-[0_0_20px_rgba(176,197,246,0.4)] focus-visible:ring-0"
+              />
+            </div>
 
             {state?.error && (
               <Alert variant="destructive" className="animate-in fade-in slide-in-from-top-1">

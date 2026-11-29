@@ -1,6 +1,8 @@
 import { shuffle } from "@/lib/shuffle";
 
-const PAIRS_PER_ROUND = 8;
+export const MOBILE_PAIRS_PER_ROUND = 4;
+export const DESKTOP_PAIRS_PER_ROUND = 8;
+export type StudyRoundSize = typeof MOBILE_PAIRS_PER_ROUND | typeof DESKTOP_PAIRS_PER_ROUND;
 
 export type StudyWord = {
   id: string;
@@ -19,7 +21,10 @@ function labelKey(label: string) {
   return label.trim().replace(/\s+/g, " ").normalize("NFC").toLowerCase();
 }
 
-export function createStudyRounds(words: readonly StudyWord[]): StudyTile[][] {
+export function createStudyRounds(
+  words: readonly StudyWord[],
+  pairsPerRound: StudyRoundSize = DESKTOP_PAIRS_PER_ROUND,
+): StudyTile[][] {
   const rounds: StudyTile[][] = [];
   const englishLabels = new Set<string>();
   const vietnameseLabels = new Set<string>();
@@ -29,7 +34,7 @@ export function createStudyRounds(words: readonly StudyWord[]): StudyTile[][] {
     const english = labelKey(word.english);
     const vietnamese = labelKey(word.vietnamese);
     // Identical labels would make it impossible to tell which tile belongs to which pair.
-    if (tiles.length === PAIRS_PER_ROUND * 2 || englishLabels.has(english) || vietnameseLabels.has(vietnamese)) {
+    if (tiles.length === pairsPerRound * 2 || englishLabels.has(english) || vietnameseLabels.has(vietnamese)) {
       rounds.push(shuffle(tiles));
       tiles = [];
       englishLabels.clear();

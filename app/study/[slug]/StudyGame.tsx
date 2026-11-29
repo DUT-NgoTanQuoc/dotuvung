@@ -5,19 +5,19 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { playAnswerSound, speakEnglish } from "@/lib/student-audio";
-import { createStudyRounds, type StudyTile, type StudyWord } from "@/lib/study/matching";
+import { createStudyRounds, type StudyRoundSize, type StudyTile, type StudyWord } from "@/lib/study/matching";
 import { cn } from "@/lib/utils";
 
 export function StudyGame({
   words,
-  initialRounds,
+  pairsPerRound,
   quizHref,
 }: {
   words: StudyWord[];
-  initialRounds: StudyTile[][];
+  pairsPerRound: StudyRoundSize;
   quizHref: { pathname: string; query: { retrySlug: string; retryName: string } };
 }) {
-  const [rounds, setRounds] = useState(initialRounds);
+  const [rounds, setRounds] = useState(() => createStudyRounds(words, pairsPerRound));
   const [roundIndex, setRoundIndex] = useState(0);
   const [selected, setSelected] = useState<StudyTile | null>(null);
   const [feedback, setFeedback] = useState<{ secondId: string; correct: boolean } | null>(null);
@@ -59,7 +59,7 @@ export function StudyGame({
   }
 
   function startPass(passWords: StudyWord[], review: boolean) {
-    setRounds(createStudyRounds(passWords));
+    setRounds(createStudyRounds(passWords, pairsPerRound));
     setRoundIndex(0);
     setMatchedWordIds([]);
     setMissedWordIds(new Set());
@@ -133,7 +133,7 @@ export function StudyGame({
                 disabled={matched}
                 onClick={() => selectTile(tile)}
                 className={cn(
-                  "relative flex min-h-24 min-w-0 cursor-pointer items-center justify-center rounded-2xl border border-border bg-background p-3 text-center shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-28",
+                  "relative flex min-h-16 min-w-0 cursor-pointer items-center justify-center rounded-2xl border border-border bg-background px-3 py-2 text-center shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-28 sm:p-3",
                   !isSelected && !isEvaluated && "hover:border-ring/60 hover:bg-muted",
                   isSelected && !isEvaluated && "border-ring bg-primary/25 ring-2 ring-ring",
                   isEvaluated && feedback.correct && "border-emerald-500 bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100",

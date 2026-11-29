@@ -5,7 +5,6 @@ import { BackgroundEffects } from "@/app/BackgroundEffects";
 import { Button } from "@/components/ui/button";
 import { StudentAudioToggle } from "@/components/StudentAudioToggle";
 import { prisma } from "@/lib/prisma";
-import { createStudyRounds } from "@/lib/study/matching";
 import { StudyActivities } from "./StudyActivities";
 
 export default async function StudyPage({
@@ -58,7 +57,6 @@ export default async function StudyPage({
           <StudyActivities
             key={slug}
             words={set.vocabularies}
-            initialRounds={createStudyRounds(set.vocabularies)}
             quizHref={quizHref}
           />
         ) : (
