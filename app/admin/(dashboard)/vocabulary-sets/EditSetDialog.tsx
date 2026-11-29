@@ -156,7 +156,7 @@ export function EditSetDialog({ set }: { set: SetData }) {
             <div className="space-y-0.5">
               <Label htmlFor={`edit-showwrong-${set.id}`}>Hiện đáp án đúng khi trả lời sai</Label>
               <p className="text-xs text-zinc-500">
-                Khi tắt, học sinh chỉ thấy báo "Sai rồi!" mà không thấy đáp án đúng
+                Khi tắt, học sinh chỉ thấy báo &quot;Sai rồi!&quot; mà không thấy đáp án đúng
               </p>
             </div>
             <input type="hidden" name="showWrongAnswer" value={showWrongAnswer ? "on" : "off"} />

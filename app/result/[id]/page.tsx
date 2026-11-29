@@ -20,21 +20,20 @@ import { BackgroundEffects } from "@/app/BackgroundEffects";
 export const dynamic = "force-dynamic";
 
 const CONFETTI_COLORS = ["#B0C5F6", "#F6EEBF", "#A7C7E7", "#94A3B8"];
+const CONFETTI_PIECES = Array.from({ length: 28 }, (_, i) => ({
+  left: Math.random() * 100,
+  delay: Math.random() * 0.6,
+  duration: 1.6 + Math.random() * 1.2,
+  color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+  size: 6 + Math.random() * 5,
+  rounded: i % 2 === 0,
+  key: i,
+}));
 
 function Confetti() {
-  const pieces = Array.from({ length: 28 }, (_, i) => {
-    const left = Math.random() * 100;
-    const delay = Math.random() * 0.6;
-    const duration = 1.6 + Math.random() * 1.2;
-    const color = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
-    const size = 6 + Math.random() * 5;
-    const rounded = i % 2 === 0;
-    return { left, delay, duration, color, size, rounded, key: i };
-  });
-
   return (
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 overflow-hidden">
-      {pieces.map((p) => (
+      {CONFETTI_PIECES.map((p) => (
         <span
           key={p.key}
           className={cn("confetti-piece absolute top-0", p.rounded ? "rounded-full" : "rounded-[2px]")}

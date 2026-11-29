@@ -23,7 +23,6 @@ import { isValidHexColor, validateThemeContrast, CONTRAST_HARD_FAIL_THRESHOLD } 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Dialog,
@@ -52,9 +51,13 @@ function ColorField({
   onChange: (key: keyof ThemeColors, value: string) => void;
 }) {
   const [raw, setRaw] = useState(value);
+  const [previousValue, setPreviousValue] = useState(value);
   const valid = isValidHexColor(raw);
 
-  useEffect(() => setRaw(value), [value]);
+  if (value !== previousValue) {
+    setPreviousValue(value);
+    setRaw(value);
+  }
 
   return (
     <div className="space-y-1.5">

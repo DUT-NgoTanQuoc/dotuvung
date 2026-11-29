@@ -69,7 +69,6 @@ export function ThemeProvider({
 
   return (
     <ThemeContext.Provider value={value}>
-      {/* eslint-disable-next-line react/no-danger */}
       <style id="website-theme-vars" dangerouslySetInnerHTML={{ __html: cssText }} />
       {children}
     </ThemeContext.Provider>
