@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 import {
   createStudyRounds,
   DESKTOP_PAIRS_PER_ROUND,
@@ -10,11 +10,12 @@ import {
 } from "./matching";
 
 const VERSION = 1;
-const flashcardSchema = z.object({ index: z.int().nonnegative(), showEnglish: z.boolean() });
+const nonnegativeInt = z.int().check(z.nonnegative());
+const flashcardSchema = z.object({ index: nonnegativeInt, showEnglish: z.boolean() });
 const matchingSchema = z.object({
   pairsPerRound: z.union([z.literal(MOBILE_PAIRS_PER_ROUND), z.literal(DESKTOP_PAIRS_PER_ROUND)]),
-  rounds: z.array(z.array(z.string()).min(2)).min(1),
-  roundIndex: z.int().nonnegative(),
+  rounds: z.array(z.array(z.string()).check(z.minLength(2))).check(z.minLength(1)),
+  roundIndex: nonnegativeInt,
   matchedWordIds: z.array(z.string()),
   missedWordIds: z.array(z.string()),
   isReview: z.boolean(),

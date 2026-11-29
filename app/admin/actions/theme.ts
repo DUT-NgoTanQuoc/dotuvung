@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getAdminActor } from "@/lib/admin-access";
 import {
   ThemeForbiddenError,
@@ -13,6 +13,7 @@ import {
   type UpdateThemeInput,
 } from "@/lib/theme/service";
 import { THEME_COLOR_KEYS, type ThemeColors } from "@/lib/theme/tokens";
+import { PUBLIC_THEME_TAG } from "@/lib/public-cache-tags";
 
 export type ThemeActionState = { error?: string; success?: boolean };
 
@@ -61,6 +62,7 @@ export async function saveThemeAction(
 
     await updateTheme(input, actor as { id: string; role: "SUPER_ADMIN" | "TEACHER" }, ip);
 
+    updateTag(PUBLIC_THEME_TAG);
     revalidatePath("/", "layout");
     revalidatePath("/admin/settings/theme");
     return { success: true };
@@ -77,6 +79,7 @@ export async function resetThemeAction(): Promise<ThemeActionState> {
     const ip = await getClientIp();
     await resetTheme(actor as { id: string; role: "SUPER_ADMIN" | "TEACHER" }, ip);
 
+    updateTag(PUBLIC_THEME_TAG);
     revalidatePath("/", "layout");
     revalidatePath("/admin/settings/theme");
     return { success: true };
@@ -92,6 +95,7 @@ export async function undoThemeAction(): Promise<ThemeActionState> {
     const ip = await getClientIp();
     await undoTheme(actor as { id: string; role: "SUPER_ADMIN" | "TEACHER" }, ip);
 
+    updateTag(PUBLIC_THEME_TAG);
     revalidatePath("/", "layout");
     revalidatePath("/admin/settings/theme");
     return { success: true };

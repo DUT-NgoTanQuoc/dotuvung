@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteAttempt } from "@/app/admin/actions/attempts";
+import { deleteAttempt, searchAttemptHistory } from "@/app/admin/actions/attempts";
 import { analyzeImport, confirmImport } from "@/app/admin/actions/import";
 import { createSet, deleteSet, toggleSetActive, toggleSetStudy, updateSet } from "@/app/admin/actions/sets";
 import { bulkAddVocabulary, deleteVocabulary, updateVocabulary } from "@/app/admin/actions/vocab";
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   adminUser: { findUnique: mocks.admin },
@@ -41,6 +41,7 @@ describe("admin action authorization", () => {
       () => toggleSetActive("set", false), () => toggleSetStudy("set", false),
       () => deleteVocabulary("word"), () => updateVocabulary("word", form),
       () => confirmImport("set", "paste", [], "skip"),
+      () => searchAttemptHistory("student", 1),
     ];
     for (const action of protectedActions) await expect(action()).rejects.toThrow("quyền quản trị");
     expect(mocks.deleteAttempt).not.toHaveBeenCalled();

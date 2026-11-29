@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getAdminActor } from "@/lib/admin-access";
 import { zonedTimeToUtc, DEFAULT_TIMEZONE } from "@/lib/exam-scheduling/timezone";
 import {
@@ -15,6 +15,7 @@ import {
   updateSchedule,
 } from "@/lib/exam-scheduling/service";
 import type { Actor } from "@/lib/exam-scheduling/types";
+import { PUBLIC_SETS_TAG } from "@/lib/public-cache-tags";
 
 export type ScheduleFormState = { error?: string; ok?: boolean };
 
@@ -170,6 +171,7 @@ export async function duplicateScheduleAction(scheduleId: string): Promise<{ err
   try {
     const actor = await getActor();
     await duplicateSchedule(scheduleId, actor);
+    updateTag(PUBLIC_SETS_TAG);
     revalidateAll();
     return {};
   } catch (err) {

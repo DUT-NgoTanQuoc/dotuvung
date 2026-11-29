@@ -2,7 +2,6 @@
 
 import { useActionState, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { AlertCircle, BookOpen, Loader2 } from "lucide-react";
 import { startAttempt, type StartAttemptState } from "@/app/actions/quiz";
 import { Button } from "@/components/ui/button";
@@ -63,12 +62,7 @@ export function StartCard({
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.15, ease: "easeInOut" }}
-      className="w-full max-w-[500px]"
-    >
+    <div className="w-full max-w-[500px]">
       <Card className="rounded-[24px] border border-white/70 bg-white/80 p-5 shadow-[0_20px_50px_-15px_rgba(176,197,246,0.5)] backdrop-blur-xl sm:p-10">
         <CardContent className="p-0">
           <div className="mb-3 flex justify-end">
@@ -137,6 +131,6 @@ export function StartCard({
           </form>
         </CardContent>
       </Card>
-    </motion.div>
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/lib/theme/theme-provider";
-import { getActiveTheme } from "@/lib/theme/service";
+import { getPublicTheme } from "@/lib/public-data";
 
 export const metadata: Metadata = {
   title: "Word Quest — WordFind",
@@ -15,7 +15,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const theme = await getActiveTheme();
+  const theme = await getPublicTheme();
 
   return (
     <html lang="vi" className="h-full antialiased">

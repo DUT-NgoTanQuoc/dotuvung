@@ -3,8 +3,7 @@ import { StartCard } from "@/app/StartCard";
 import { BackgroundEffects } from "@/app/BackgroundEffects";
 import { Hero } from "@/app/Hero";
 import { readAttemptAuth } from "@/lib/quiz/session";
-
-export const dynamic = "force-dynamic";
+import { getPublicSets } from "@/lib/public-data";
 
 export default async function Home({
   searchParams,
@@ -12,16 +11,10 @@ export default async function Home({
   searchParams: Promise<{ retrySlug?: string; retry?: string; fromStudy?: string }>;
 }) {
   const { retrySlug, retry, fromStudy } = await searchParams;
-  const sets = await prisma.vocabularySet
-    .findMany({
-      where: { isActive: true },
-      orderBy: { createdAt: "asc" },
-      select: { slug: true, title: true, totalQuestions: true, allowStudy: true },
-    })
-    .catch((error) => {
-      console.error("Failed to load active vocabulary sets", error);
-      return [];
-    });
+  const sets = await getPublicSets().catch((error) => {
+    console.error("Failed to load active vocabulary sets", error);
+    return [];
+  });
   let defaultName: string | undefined;
   if (retry === "1" && typeof retrySlug === "string" && sets.some((set) => set.slug === retrySlug)) {
     const owner = await readAttemptAuth();

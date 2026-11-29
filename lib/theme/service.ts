@@ -86,13 +86,16 @@ export async function hasUndoAvailable(): Promise<boolean> {
  */
 export async function getActiveTheme(): Promise<WebsiteTheme> {
   try {
-    const row = await prisma.websiteTheme.findUnique({ where: { id: THEME_ROW_ID } });
-    if (!row) return DEFAULT_THEME;
-    return toWebsiteTheme(row);
+    return await loadActiveTheme();
   } catch {
     // Table missing / DB unreachable — never let theming break the site.
     return DEFAULT_THEME;
   }
+}
+
+export async function loadActiveTheme(): Promise<WebsiteTheme> {
+  const row = await prisma.websiteTheme.findUnique({ where: { id: THEME_ROW_ID } });
+  return row ? toWebsiteTheme(row) : DEFAULT_THEME;
 }
 
 function validateInput(input: UpdateThemeInput): void {

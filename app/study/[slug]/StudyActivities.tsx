@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { ArrowLeft, ArrowRight, RotateCw, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isStudentAudioEnabled, speakEnglish, subscribeToStudentAudio } from "@/lib/student-audio";
@@ -10,23 +10,23 @@ import { StudyGame } from "./StudyGame";
 
 type StudyActivitiesProps = Pick<ComponentProps<typeof StudyGame>, "words" | "quizHref"> & { slug: string; revision: string };
 
-const subscribeToHydration = () => () => {};
+const subscribeToSavedProgress = () => () => {};
 
-export function StudyActivities(props: StudyActivitiesProps) {
-  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
-  if (!hydrated) return <p role="status" className="mt-5 text-sm text-muted-foreground">Đang tải bài học…</p>;
-  return <StudySession {...props} />;
-}
-
-function StudySession({ words, quizHref, slug, revision }: StudyActivitiesProps) {
+export function StudyActivities({ words, quizHref, slug, revision }: StudyActivitiesProps) {
   const storageKey = `dotuvung-study:${slug}`;
-  const [progress, setProgress] = useState(() => {
+  const savedProgress = useSyncExternalStore(subscribeToSavedProgress, () => {
     try {
-      return decodeStudyProgress(window.localStorage.getItem(storageKey), revision, words);
+      return window.localStorage.getItem(storageKey);
     } catch {
-      return initialStudyProgress;
+      return null;
     }
-  });
+  }, () => undefined);
+  const hydrated = savedProgress !== undefined;
+  const [editedProgress, setProgress] = useState<StudyProgress | null>(null);
+  const progress = useMemo(
+    () => editedProgress ?? decodeStudyProgress(savedProgress ?? null, revision, words),
+    [editedProgress, savedProgress, revision, words],
+  );
   const { activity, matching, flashcard } = progress;
   const showFlashcards = activity === "flashcards";
 
@@ -56,15 +56,15 @@ function StudySession({ words, quizHref, slug, revision }: StudyActivitiesProps)
   return (
     <>
       <div role="group" aria-label="Chế độ học bài" className="my-5 flex flex-wrap gap-2">
-        <Button type="button" className="min-h-11 px-4" variant={showFlashcards ? "default" : "outline"} aria-pressed={showFlashcards} onClick={() => changeActivity("flashcards")}>
+        <Button type="button" disabled={!hydrated} className="min-h-11 px-4" variant={showFlashcards ? "default" : "outline"} aria-pressed={showFlashcards} onClick={() => changeActivity("flashcards")}>
           Flashcard
         </Button>
-        <Button type="button" className="min-h-11 px-4" variant={showFlashcards ? "outline" : "default"} aria-pressed={!showFlashcards} onClick={() => changeActivity("matching")}>
+        <Button type="button" disabled={!hydrated} className="min-h-11 px-4" variant={showFlashcards ? "outline" : "default"} aria-pressed={!showFlashcards} onClick={() => changeActivity("matching")}>
           Ghép từ
         </Button>
       </div>
       <div hidden={!showFlashcards}>
-        <Flashcards words={words} progress={flashcard} onProgressChange={(next) => updateProgress({ ...progress, flashcard: next })} />
+        <Flashcards words={words} progress={flashcard} ready={hydrated} onProgressChange={(next) => updateProgress({ ...progress, flashcard: next })} />
       </div>
       {matching && (
         <div hidden={showFlashcards}>
@@ -86,9 +86,10 @@ function StudySession({ words, quizHref, slug, revision }: StudyActivitiesProps)
   );
 }
 
-function Flashcards({ words, progress, onProgressChange }: {
+function Flashcards({ words, progress, ready, onProgressChange }: {
   words: StudyWord[];
   progress: FlashcardProgress;
+  ready: boolean;
   onProgressChange: (next: FlashcardProgress) => void;
 }) {
   const { index, showEnglish } = progress;
@@ -108,6 +109,7 @@ function Flashcards({ words, progress, onProgressChange }: {
       <div className="relative">
         <button
           type="button"
+          disabled={!ready}
           onClick={() => onProgressChange({ index, showEnglish: !showEnglish })}
           className="flex min-h-56 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 px-5 pb-5 pt-14 text-center shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-64"
         >
@@ -128,7 +130,7 @@ function Flashcards({ words, progress, onProgressChange }: {
             className="absolute right-3 top-3 size-11 rounded-xl"
             aria-label="Nghe phát âm tiếng Anh"
             title={audioEnabled ? "Nghe phát âm tiếng Anh" : "Bật âm thanh để nghe phát âm"}
-            disabled={!audioEnabled}
+            disabled={!ready || !audioEnabled}
             onClick={() => speakEnglish(word.english)}
           >
             <Volume2 aria-hidden />
@@ -137,11 +139,11 @@ function Flashcards({ words, progress, onProgressChange }: {
       </div>
       {words.length > 1 && (
         <div className="mt-4 flex justify-between gap-2">
-          <Button type="button" variant="outline" className="min-h-11" disabled={index === 0} onClick={() => moveCard(-1)}>
+          <Button type="button" variant="outline" className="min-h-11" disabled={!ready || index === 0} onClick={() => moveCard(-1)}>
             <ArrowLeft aria-hidden />
             Thẻ trước
           </Button>
-          <Button type="button" variant="outline" className="min-h-11" disabled={index === words.length - 1} onClick={() => moveCard(1)}>
+          <Button type="button" variant="outline" className="min-h-11" disabled={!ready || index === words.length - 1} onClick={() => moveCard(1)}>
             Thẻ sau
             <ArrowRight aria-hidden />
           </Button>

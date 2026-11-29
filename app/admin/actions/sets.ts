@@ -1,8 +1,15 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { ADMIN_ACCESS_MESSAGE, getAdminActor, requireAdmin } from "@/lib/admin-access";
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_SETS_TAG } from "@/lib/public-cache-tags";
+
+function refreshSets() {
+  updateTag(PUBLIC_SETS_TAG);
+  revalidatePath("/admin/vocabulary-sets");
+  revalidatePath("/");
+}
 
 function slugify(input: string): string {
   return input
@@ -74,8 +81,7 @@ export async function createSet(_prev: SetFormState, formData: FormData): Promis
     },
   });
 
-  revalidatePath("/admin/vocabulary-sets");
-  revalidatePath("/");
+  refreshSets();
   return {};
 }
 
@@ -104,15 +110,13 @@ export async function updateSet(id: string, formData: FormData): Promise<void> {
     },
   });
 
-  revalidatePath("/admin/vocabulary-sets");
-  revalidatePath("/");
+  refreshSets();
 }
 
 export async function toggleSetActive(id: string, isActive: boolean): Promise<void> {
   await requireAdmin();
   await prisma.vocabularySet.update({ where: { id }, data: { isActive } });
-  revalidatePath("/admin/vocabulary-sets");
-  revalidatePath("/");
+  refreshSets();
 }
 
 export async function toggleSetStudy(id: string, allowStudy: boolean): Promise<void> {
@@ -123,14 +127,12 @@ export async function toggleSetStudy(id: string, allowStudy: boolean): Promise<v
     data: { allowStudy },
     select: { slug: true },
   });
-  revalidatePath("/admin/vocabulary-sets");
-  revalidatePath("/");
+  refreshSets();
   revalidatePath(`/study/${slug}`);
 }
 
 export async function deleteSet(id: string): Promise<void> {
   await requireAdmin();
   await prisma.vocabularySet.delete({ where: { id } });
-  revalidatePath("/admin/vocabulary-sets");
-  revalidatePath("/");
+  refreshSets();
 }
